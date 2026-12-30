@@ -36,11 +36,14 @@ def math_correct(prediction: str, ground_truth) -> bool:
     ans = extract_boxed(prediction)
     if ans is None:
         return False
+    target_text = extract_boxed(str(ground_truth))
+    if target_text is None:
+        target_text = str(ground_truth).strip()
     pa = normalize_number(ans)
-    gt = normalize_number(str(ground_truth))
+    gt = normalize_number(target_text)
     if pa is not None and gt is not None:
         return abs(pa - gt) < 1e-6
-    return ans.strip().lower() == str(ground_truth).strip().lower()
+    return ans.strip().lower() == target_text.strip().lower()
 
 
 def format_ok(text: str) -> bool:

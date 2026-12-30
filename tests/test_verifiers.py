@@ -11,6 +11,7 @@ from grpo_posttraining.verifiers import (
     run_code_solution,
 )
 from grpo_posttraining.rewards import math_reward, code_reward
+from train_grpo import make_reward_fn
 
 
 def test_extract_boxed():
@@ -30,6 +31,7 @@ def test_normalize_number():
 def test_math_correct():
     assert math_correct("... so \\boxed{8}", 8)
     assert math_correct("#### 12.0", "12")
+    assert math_correct("\\boxed{42}", "Reasoning steps.\n#### 42")
     assert not math_correct("#### 5", 6)
     assert math_correct("<answer>yes</answer>", "yes")
 
@@ -43,6 +45,11 @@ def test_format_ok():
 def test_math_reward():
     assert math_reward("\\boxed{8}", 8) >= 1.2
     assert math_reward("no answer", 8) == 0.0
+
+
+def test_math_grpo_reward_handles_plain_text_completions():
+    reward_fn = make_reward_fn()
+    assert reward_fn(["The answer is \\boxed{42}"], ["Reasoning.\n#### 42"]) == [1.2]
 
 
 def test_code_reward():

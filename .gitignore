@@ -1,5 +1,10 @@
 __pycache__/
 *.pyc
 grpo-output/
+out/
+out-v5/
+results/kaggle-v6/
+artifacts/
+data/generated/
 .ipynb_checkpoints/
 .env

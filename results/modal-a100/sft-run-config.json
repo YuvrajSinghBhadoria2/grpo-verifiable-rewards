@@ -1,0 +1,28 @@
+{
+  "cuda_available": true,
+  "gpu": "NVIDIA A100-SXM4-40GB",
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "packages": {
+    "accelerate": "1.6.0",
+    "datasets": "3.5.0",
+    "peft": "0.15.2",
+    "transformers": "4.51.3",
+    "trl": "0.15.2"
+  },
+  "python_version": "3.11.18",
+  "seed": 42,
+  "stage": "sft",
+  "torch_version": "2.16.0+cu132",
+  "training_settings": {
+    "batch_size": 1,
+    "cuda_available": true,
+    "data_seed": 42,
+    "epochs": 1.0,
+    "gradient_accumulation": 8,
+    "learning_rate": 2e-05,
+    "lora_rank": 8,
+    "max_length": 1024,
+    "torch_dtype": "torch.bfloat16",
+    "train_size": 768
+  }
+}
