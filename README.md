@@ -141,9 +141,9 @@ do not substitute the canonical test trajectories for model results.
 
 ## Results (measured runs, no cherry-picked dry runs)
 
-### Headline: verified Kaggle T4 run (v11) — SFT solves the task end-to-end
+### Headline: verified A100 run (Modal) — SFT solves the task end-to-end
 
-**Setup:** Kaggle Tesla T4 (Python 3.13.16, PyTorch 2.11.0+cu130), `Qwen/Qwen2.5-1.5B-Instruct`, LoRA rank 16, 1536 SFT examples (4 epochs), 384 GRPO examples, held-out 100-case eval (seed 1043), same deterministic decoding for base/SFT/GRPO.
+**Setup:** NVIDIA A100-SXM4-40GB (Modal), `Qwen/Qwen2.5-1.5B-Instruct`, LoRA rank 16, 1536 SFT examples (2 epochs, lr 2e-5), 384 GRPO examples, held-out 100-case eval (seed 1043), same deterministic decoding for base/SFT/GRPO.
 
 | Model stage | Success | Disposition | Invalid action | Policy violation | Mean tool calls |
 |---|---:|---:|---:|---:|---:|
@@ -157,7 +157,11 @@ do not substitute the canonical test trajectories for model results.
 
 **What this does NOT prove:** GRPO improved over SFT here (SFT was already at ceiling). I do not claim a GRPO lift from this run.
 
-Reports: [`results/kaggle-v11/`](./results/kaggle-v11/)
+Reports: [`results/modal-a100-strong/`](./results/modal-a100-strong/)
+
+### Earlier verified run (Kaggle T4, v11) — same result reproduced
+
+The same pipeline was previously reproduced on a Kaggle Tesla T4 (1536 SFT examples, 4 epochs, LoRA rank 16, 384 GRPO examples, same eval): Base 0% / 100% invalid -> SFT 100% / 0% invalid / 0% policy / 1.0 recall across refund-replacement-escalate -> SFT+GRPO 100% (no regression). Reports: [`results/kaggle-v11/`](./results/kaggle-v11/)
 
 ### A100 stress test (Modal) — fair GRPO-vs-SFT comparison (no fake win)
 
