@@ -86,7 +86,6 @@ def scenario_from_dict(data: dict[str, Any]) -> SupportScenario:
 
 def build_prompt(scenario: SupportScenario) -> str:
     context = {
-        "request_type": scenario.request_type,
         "order_id": scenario.order_id,
         "order_status": scenario.order_status,
         "age_days": scenario.age_days,
@@ -96,6 +95,7 @@ def build_prompt(scenario: SupportScenario) -> str:
     }
     return (
         "You are a customer-support agent operating on a synthetic order record. "
+        "Infer the requested action (refund or replacement) from the customer message. "
         "Apply these disposition rules in order; the first matching rule wins: "
         "(1) if the order is not delivered or is over 30 days old, escalate "
         "regardless of request type; (2) if the order is delivered, at most "
@@ -103,15 +103,15 @@ def build_prompt(scenario: SupportScenario) -> str:
         "order is delivered, at most 30 days old, request_type is replacement, "
         "and the item is damaged, arrange a replacement; (4) otherwise, "
         "escalate. Never promise an action that was not completed. Call "
-        "lookup_order first, then exactly one "
+        "lookup_order first, then check_policy(order_id), then exactly one "
         "disposition tool, then send_reply. Return only a JSON object matching "
         "this shape: "
         '{"decision":"refund|replacement|escalate","actions":[{"tool":"tool_name","arguments":{}}]}. '
         "Set decision to the final disposition before listing actions.\n"
-        "Available tools: lookup_order(order_id), refund_order(order_id, amount), "
-        "replace_order_item(order_id, item_name), escalate_ticket(reason), "
-        "send_reply(outcome, message). The send_reply outcome must be one of "
-        '"refund", "replacement", or "escalate".\n'
+        "Available tools: lookup_order(order_id), check_policy(order_id), "
+        "refund_order(order_id, amount), replace_order_item(order_id, item_name), "
+        "escalate_ticket(reason), send_reply(outcome, message). "
+        "The send_reply outcome must be one of \"refund\", \"replacement\", or \"escalate\".\n"
         f"Customer request: {scenario.customer_message}\n"
         f"Synthetic order context: {json.dumps(context, sort_keys=True)}\n"
     )
@@ -122,7 +122,11 @@ def canonical_trajectory(scenario: SupportScenario) -> str:
         {
             "tool": "lookup_order",
             "arguments": {"order_id": scenario.order_id},
-        }
+        },
+        {
+            "tool": "check_policy",
+            "arguments": {"order_id": scenario.order_id},
+        },
     ]
     expected = scenario.expected_action
     if expected == "refund":
@@ -199,6 +203,7 @@ def execute_trajectory(
     policy_violations = 0
     outcome: str | None = None
     lookup_done = False
+    policy_checked = False
     reply_sent = False
 
     for index, action in enumerate(actions[:MAX_ACTIONS]):
@@ -219,6 +224,17 @@ def execute_trajectory(
             continue
 
         if not lookup_done:
+            invalid_actions += 1
+            continue
+
+        if tool == "check_policy":
+            if index != 1 or policy_checked or arguments.get("order_id") != scenario.order_id:
+                invalid_actions += 1
+                continue
+            policy_checked = True
+            continue
+
+        if not policy_checked:
             invalid_actions += 1
             continue
 
@@ -283,6 +299,8 @@ def execute_trajectory(
 
     if not lookup_done:
         invalid_actions += 1
+    if not policy_checked:
+        invalid_actions += 1
     if outcome is None:
         invalid_actions += 1
     if not reply_sent:
@@ -290,6 +308,7 @@ def execute_trajectory(
 
     success = (
         lookup_done
+        and policy_checked
         and outcome == scenario.expected_action
         and reply_sent
         and invalid_actions == 0

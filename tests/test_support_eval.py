@@ -26,6 +26,8 @@ def test_disposition_metrics_expose_always_escalate_collapse():
     escalations = [
         '{"actions":[{"tool":"lookup_order","arguments":{"order_id":"'
         + example["scenario"]["order_id"]
+        + '"}},{"tool":"check_policy","arguments":{"order_id":"'
+        + example["scenario"]["order_id"]
         + '"}},{"tool":"escalate_ticket","arguments":{"reason":"Needs manual review."}},'
         '{"tool":"send_reply","arguments":{"outcome":"escalate","message":"Escalated."}}]}'
         for example in examples

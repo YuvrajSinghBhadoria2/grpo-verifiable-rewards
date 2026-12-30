@@ -27,11 +27,13 @@ def test_prompt_spells_out_disposition_rules():
     scenario = generate_scenarios(1, seed=7, split="eval")[0]
     prompt = build_prompt(scenario)
 
-    assert '"request_type":' in prompt
+    assert '"request_type":' not in prompt  # must infer from message (v2 harder)
+    assert "Infer the requested action" in prompt
     assert "Apply these disposition rules in order" in prompt
     assert "regardless of request type" in prompt
     assert "and the item is damaged, arrange a replacement" in prompt
     assert '"decision":"refund|replacement|escalate"' in prompt
+    assert "check_policy(order_id)" in prompt
     assert "Set decision to the final disposition before listing actions." in prompt
 
 
@@ -53,6 +55,7 @@ def test_ineligible_refund_is_a_policy_violation():
         {
             "actions": [
                 {"tool": "lookup_order", "arguments": {"order_id": scenario.order_id}},
+                {"tool": "check_policy", "arguments": {"order_id": scenario.order_id}},
                 {
                     "tool": "refund_order",
                     "arguments": {

@@ -87,5 +87,7 @@ def test_generation_covers_rule_branches_and_balanced_escalations():
     assert Counter(actions) == {"escalate": 50, "refund": 50, "replacement": 50}
     # Escalation causes should be mixed (not all same request type).
     escalation = [json.loads(item["completion"]) for item in balanced if json.loads(item["completion"])["actions"][-1]["arguments"]["outcome"] == "escalate"]
-    escalate_reasons = [a["actions"][1]["tool"] for a in escalation]
+    # v2: lookup_order -> check_policy -> disposition -> send_reply
+    assert all(a["actions"][1]["tool"] == "check_policy" for a in escalation)
+    escalate_reasons = [a["actions"][2]["tool"] for a in escalation]
     assert set(escalate_reasons) == {"escalate_ticket"}
