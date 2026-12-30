@@ -235,19 +235,19 @@ def make_grpo_examples(
                 escalate_pools[scenario_cause(scenario)].append(scenario)
         rng = random.Random(seed + 1_000_003)
         selected: list[SupportScenario] = []
-        # 25% eligible (keep behavior), 75% escalation hard cases.
-        eligible_n = max(2, count // 4)
+        # 50% eligible (keep behavior), 50% escalation hard cases.
+        eligible_n = max(2, count // 2)
         refund_n = eligible_n // 2
         replacement_n = eligible_n - refund_n
         selected.extend(rng.sample(pools["refund"], refund_n))
         selected.extend(rng.sample(pools["replacement"], replacement_n))
         escalate_target = count - len(selected)
-        # weight harder not_delivered/too_old causes more
+        # weight harder not_delivered causes most (actual observed failure mode)
         weights = {
-            "refund_not_delivered": 3,
-            "replacement_not_delivered": 3,
-            "refund_too_old": 2,
-            "replacement_too_old": 2,
+            "refund_not_delivered": 4,
+            "replacement_not_delivered": 4,
+            "refund_too_old": 1,
+            "replacement_too_old": 1,
             "replacement_not_damaged": 1,
         }
         total_w = sum(weights.values())
