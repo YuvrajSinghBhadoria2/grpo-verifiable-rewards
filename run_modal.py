@@ -41,6 +41,12 @@ def train(
     sft_learning_rate: float = 1e-5,
     lora_rank: int = 8,
     max_length: int = 1024,
+    grpo_epochs: float = 1.0,
+    grpo_learning_rate: float = 1e-6,
+    grpo_beta: float = 0.02,
+    grpo_num_generations: int = 4,
+    grpo_batch_size: int = 4,
+    grpo_focus_hard: bool = False,
 ):
     import os
     import subprocess
@@ -79,7 +85,19 @@ def train(
         str(lora_rank),
         "--max-length",
         str(max_length),
+        "--grpo-epochs",
+        str(grpo_epochs),
+        "--grpo-learning-rate",
+        str(grpo_learning_rate),
+        "--grpo-beta",
+        str(grpo_beta),
+        "--grpo-num-generations",
+        str(grpo_num_generations),
+        "--grpo-batch-size",
+        str(grpo_batch_size),
     ]
+    if grpo_focus_hard:
+        cmd.append("--grpo-focus-hard")
     print("\n$", " ".join(cmd), flush=True)
     p = subprocess.run(cmd)
     if p.returncode != 0:
@@ -121,6 +139,12 @@ def main(
     sft_learning_rate: float = 1e-5,
     lora_rank: int = 8,
     max_length: int = 1024,
+    grpo_epochs: float = 1.0,
+    grpo_learning_rate: float = 1e-6,
+    grpo_beta: float = 0.02,
+    grpo_num_generations: int = 4,
+    grpo_batch_size: int = 4,
+    grpo_focus_hard: bool = False,
 ):
     train.remote(
         train_size=train_size,
@@ -132,4 +156,10 @@ def main(
         sft_learning_rate=sft_learning_rate,
         lora_rank=lora_rank,
         max_length=max_length,
+        grpo_epochs=grpo_epochs,
+        grpo_learning_rate=grpo_learning_rate,
+        grpo_beta=grpo_beta,
+        grpo_num_generations=grpo_num_generations,
+        grpo_batch_size=grpo_batch_size,
+        grpo_focus_hard=grpo_focus_hard,
     )

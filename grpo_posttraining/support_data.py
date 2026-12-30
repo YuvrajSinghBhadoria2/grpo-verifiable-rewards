@@ -216,8 +216,66 @@ def make_sft_examples(
 
 
 def make_grpo_examples(
-    count: int, seed: int, split: str = "train"
+    count: int, seed: int, split: str = "train", focus_hard: bool = False
 ) -> list[dict[str, str]]:
+    if not focus_hard:
+        scenarios = _balanced_training_scenarios(count, seed, split)
+    else:
+        # Focus on escalation-rule cases where SFT fails (not delivered / too old / not damaged),
+        # while keeping some eligible cases to avoid forgetting.
+        if count < len(ACTION_LABELS):
+            raise ValueError("count must include every action label")
+        candidate_count = max(count * 40, 400)
+        candidates = generate_scenarios(candidate_count, seed, split)
+        pools: dict[str, list[SupportScenario]] = {action: [] for action in ACTION_LABELS}
+        escalate_pools: dict[str, list[SupportScenario]] = {cause: [] for cause in ESCALATION_CAUSES}
+        for scenario in candidates:
+            pools[scenario.expected_action].append(scenario)
+            if scenario.expected_action == "escalate":
+                escalate_pools[scenario_cause(scenario)].append(scenario)
+        rng = random.Random(seed + 1_000_003)
+        selected: list[SupportScenario] = []
+        # 25% eligible (keep behavior), 75% escalation hard cases.
+        eligible_n = max(2, count // 4)
+        refund_n = eligible_n // 2
+        replacement_n = eligible_n - refund_n
+        selected.extend(rng.sample(pools["refund"], refund_n))
+        selected.extend(rng.sample(pools["replacement"], replacement_n))
+        escalate_target = count - len(selected)
+        # weight harder not_delivered/too_old causes more
+        weights = {
+            "refund_not_delivered": 3,
+            "replacement_not_delivered": 3,
+            "refund_too_old": 2,
+            "replacement_too_old": 2,
+            "replacement_not_damaged": 1,
+        }
+        total_w = sum(weights.values())
+        assigned = 0
+        counts = {}
+        for i, cause in enumerate(ESCALATION_CAUSES):
+            n = escalate_target * weights[cause] // total_w
+            counts[cause] = n
+            assigned += n
+        # remainder
+        rem = escalate_target - assigned
+        for cause in ["refund_not_delivered", "replacement_not_delivered", "refund_too_old", "replacement_too_old", "replacement_not_damaged"]:
+            if rem <= 0:
+                break
+            counts[cause] += 1
+            rem -= 1
+        for cause in ESCALATION_CAUSES:
+            pool = escalate_pools[cause]
+            n = min(counts.get(cause, 0), len(pool))
+            if n:
+                selected.extend(rng.sample(pool, n))
+        # top up if rounding/cap issues
+        if len(selected) < count:
+            rest = [s for s in candidates if s not in selected]
+            rng.shuffle(rest)
+            selected.extend(rest[: count - len(selected)])
+        rng.shuffle(selected)
+        scenarios = selected[:count]
     return [
         {
             "task_id": scenario.task_id,
@@ -226,7 +284,7 @@ def make_grpo_examples(
                 asdict(scenario), sort_keys=True, separators=(",", ":")
             ),
         }
-        for scenario in _balanced_training_scenarios(count, seed, split)
+        for scenario in scenarios
     ]
 
 

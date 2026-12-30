@@ -25,6 +25,21 @@ def trajectory_reward(completion: str, scenario_data: dict[str, Any]) -> float:
     reward += 1.0 if result["success"] else -0.5
     reward -= min(result["invalid_actions"], 5) * 0.1
     reward -= min(result["policy_violations"], 2) * 0.75
+    # Partial credit to create learning signal on hard cases:
+    # reward correct disposition decision (the key failure mode), and
+    # reward following the required check_policy step.
+    outcome = result.get("outcome")
+    predicted_action = outcome if outcome in {"refund", "replacement", "escalate"} else "invalid"
+    if predicted_action == scenario.expected_action:
+        reward += 0.35
+    if result.get("valid_json"):
+        try:
+            payload = json.loads(completion)
+        except Exception:
+            payload = {}
+        actions = payload.get("actions", []) if isinstance(payload, dict) else []
+        if any(isinstance(a, dict) and a.get("tool") == "check_policy" for a in actions):
+            reward += 0.05
     return reward
 
 

@@ -32,6 +32,12 @@ def main():
     parser.add_argument("--sft-learning-rate", type=float, default=2e-5)
     parser.add_argument("--lora-rank", type=int, default=8)
     parser.add_argument("--max-length", type=int, default=1024)
+    parser.add_argument("--grpo-epochs", type=float, default=1.0)
+    parser.add_argument("--grpo-learning-rate", type=float, default=1e-6)
+    parser.add_argument("--grpo-beta", type=float, default=0.02)
+    parser.add_argument("--grpo-num-generations", type=int, default=4)
+    parser.add_argument("--grpo-batch-size", type=int, default=4)
+    parser.add_argument("--grpo-focus-hard", action="store_true")
     parser.add_argument("--skip-install", action="store_true")
     args = parser.parse_args()
     if min(args.train_size, args.grpo_train_size, args.eval_size) <= 0:
@@ -130,9 +136,7 @@ def main():
         )
         return
 
-    run_stage(
-        "Train GRPO adapter",
-        [
+    grpo_cmd = [
             python,
             "train_support_grpo.py",
             "--model",
@@ -143,22 +147,26 @@ def main():
             str(args.grpo_train_size),
             "--seed",
             str(args.seed),
+            "--epochs",
+            str(args.grpo_epochs),
             "--learning-rate",
-            "1e-6",
+            str(args.grpo_learning_rate),
             "--beta",
-            "0.02",
+            str(args.grpo_beta),
             "--num-generations",
-            "4",
+            str(args.grpo_num_generations),
             "--batch-size",
-            "4",
+            str(args.grpo_batch_size),
             "--max-prompt-length",
             "640",
             "--max-completion-length",
             "160",
             "--output",
             "artifacts/support-grpo",
-        ],
-    )
+        ]
+    if args.grpo_focus_hard:
+        grpo_cmd.append("--focus-hard")
+    run_stage("Train GRPO adapter", grpo_cmd)
     run_stage(
         "Evaluate SFT plus GRPO adapter",
         [

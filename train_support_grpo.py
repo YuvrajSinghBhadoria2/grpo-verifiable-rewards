@@ -22,6 +22,7 @@ def main():
     parser.add_argument("--num-generations", type=int, default=4)
     parser.add_argument("--max-prompt-length", type=int, default=768)
     parser.add_argument("--max-completion-length", type=int, default=256)
+    parser.add_argument("--focus-hard", action="store_true")
     args = parser.parse_args()
     if args.train_size <= 0 or args.epochs <= 0:
         parser.error("--train-size and --epochs must be positive")
@@ -65,7 +66,7 @@ def main():
     if hasattr(model, "enable_input_require_grads"):
         model.enable_input_require_grads()
 
-    examples = make_grpo_examples(args.train_size, args.seed + 10_000)
+    examples = make_grpo_examples(args.train_size, args.seed + 10_000, focus_hard=args.focus_hard)
     for example in examples:
         example["prompt"] = format_chat_prompt(tokenizer, example["prompt"])
     dataset = Dataset.from_list(examples)
@@ -101,6 +102,7 @@ def main():
         "num_generations": args.num_generations,
         "max_prompt_length": args.max_prompt_length,
         "max_completion_length": args.max_completion_length,
+        "focus_hard": args.focus_hard,
         "cuda_available": torch.cuda.is_available(),
         "gpu": torch.cuda.get_device_name(0) if torch.cuda.is_available() else None,
         "torch_dtype": str(model.dtype),
